@@ -2263,7 +2263,7 @@ class FeishuAdapter(BasePlatformAdapter):
 
         reason = self._admit(sender, message)
         if reason is not None:
-            logger.debug("[Feishu] dropping inbound event: %s", reason)
+            logger.info("[Feishu] dropping inbound event: reason=%s sender=%s chat_type=%s message_id=%s", reason, getattr(sender, "sender_id", None), getattr(message, "chat_type", None), message_id)
             return
 
         chat_type = getattr(message, "chat_type", "p2p")

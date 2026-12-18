@@ -47,7 +47,7 @@ def _diff_ansi() -> dict[str, str]:
         skin = get_active_skin()
 
         def _hex_fg(key: str, fallback_rgb: tuple[int, int, int]) -> str:
-            h = skin.get_color(key, "")
+            h = skin.get_color_hex(key, "")
             if h and len(h) == 7 and h[0] == "#":
                 r, g, b = int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
                 return f"\033[38;2;{r};{g};{b}m"
@@ -58,8 +58,8 @@ def _diff_ansi() -> dict[str, str]:
         file_c = _hex_fg("session_label", (180, 160, 255))
         hunk = _hex_fg("session_border", (120, 120, 140))
         # minus/plus use background colors — derive from ui_error/ui_ok
-        err_h = skin.get_color("ui_error", "#ef5350")
-        ok_h = skin.get_color("ui_ok", "#4caf50")
+        err_h = skin.get_color_hex("ui_error", "#ef5350")
+        ok_h = skin.get_color_hex("ui_ok", "#4caf50")
         if err_h and len(err_h) == 7:
             er, eg, eb = int(err_h[1:3], 16), int(err_h[3:5], 16), int(err_h[5:7], 16)
             # Use a dark tinted version as background

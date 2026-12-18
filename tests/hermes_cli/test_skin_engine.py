@@ -349,3 +349,77 @@ class TestCliBrandingHelpers:
         overrides = get_prompt_toolkit_style_overrides()
         assert overrides["status-bar"] == f"bg:{skin.get_color('status_bar_bg')} {skin.get_color('banner_text')}"
         assert overrides["voice-status"] == f"bg:{skin.get_color('voice_status_bg')} {skin.get_color('ui_label')}"
+
+
+class TestNonHexSkinColors:
+    """Skins may use the ink TUI's color notations, not just ``#rrggbb``.
+
+    The Python CLI and the ink TUI share one skin file but speak different
+    color syntaxes, so the engine translates instead of handing the raw
+    string to Rich (which aborts startup on ``ansi256(N)``).
+    """
+
+    def _write_skin(self, tmp_path, monkeypatch, colors):
+        skins_dir = tmp_path / "skins"
+        skins_dir.mkdir()
+        import yaml
+        (skins_dir / "ansi.yaml").write_text(yaml.dump({
+            "name": "ansi",
+            "description": "Skin using the ink color notations",
+            "colors": colors,
+        }))
+        monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: skins_dir)
+        from hermes_cli.skin_engine import load_skin
+        return load_skin("ansi")
+
+    def test_ansi256_is_translated_for_rich_and_for_hex(self, tmp_path, monkeypatch):
+        skin = self._write_skin(tmp_path, monkeypatch, {"banner_border": "ansi256(249)"})
+        assert skin.get_color("banner_border") == "color(249)"
+        assert skin.get_color_hex("banner_border") == "#B2B2B2"
+
+    def test_ansi256_border_style_renders(self, tmp_path, monkeypatch):
+        """Regression: Rich raised MissingStyle on 'ansi256(249)'."""
+        from rich.console import Console
+        from rich.panel import Panel
+
+        skin = self._write_skin(tmp_path, monkeypatch, {"banner_border": "ansi256(249)"})
+        console = Console(width=40)
+        console.print(Panel("hello", border_style=skin.get_color("banner_border")))
+
+    def test_rgb_and_named_colors_are_accepted(self, tmp_path, monkeypatch):
+        skin = self._write_skin(tmp_path, monkeypatch, {
+            "banner_border": "rgb(178,178,178)",
+            "banner_title": "ansi:gray93",
+        })
+        assert skin.get_color("banner_border") == "rgb(178,178,178)"
+        assert skin.get_color_hex("banner_border") == "#B2B2B2"
+        assert skin.get_color_hex("banner_title") == "#EEEEEE"
+
+    def test_raw_colors_stay_untouched_for_the_ink_tui(self, tmp_path, monkeypatch):
+        """The TUI gateway ships skin.colors verbatim to the ink client."""
+        skin = self._write_skin(tmp_path, monkeypatch, {"banner_border": "ansi256(249)"})
+        assert skin.colors["banner_border"] == "ansi256(249)"
+
+    def test_unparsable_color_falls_back_instead_of_raising(self, tmp_path, monkeypatch):
+        skin = self._write_skin(tmp_path, monkeypatch, {"banner_border": "not-a-color"})
+        assert skin.get_color("banner_border", "#CD7F32") == "#CD7F32"
+        assert skin.get_color_hex("banner_border", "#CD7F32") == "#CD7F32"
+
+    def test_prompt_toolkit_overrides_stay_parseable(self, tmp_path, monkeypatch):
+        from prompt_toolkit.styles import Style
+
+        self._write_skin(tmp_path, monkeypatch, {
+            "prompt": "ansi256(255)",
+            "input_rule": "ansi256(249)",
+            "status_bar_bg": "ansi256(234)",
+            "status_bar_text": "ansi256(255)",
+        })
+        from hermes_cli.skin_engine import (
+            get_prompt_toolkit_style_overrides,
+            set_active_skin,
+        )
+        set_active_skin("ansi")
+        overrides = get_prompt_toolkit_style_overrides()
+        assert overrides["prompt"] == "#EEEEEE"
+        assert overrides["status-bar"] == "bg:#1C1C1C #EEEEEE"
+        Style.from_dict(overrides)

@@ -1182,7 +1182,7 @@ class _SkinAwareAnsi:
             try:
                 from hermes_cli.skin_engine import get_active_skin
                 self._cached = _hex_to_ansi(
-                    get_active_skin().get_color(self._skin_key, self._fallback_hex),
+                    get_active_skin().get_color_hex(self._skin_key, self._fallback_hex),
                     bold=self._bold,
                 )
             except Exception:
@@ -1204,8 +1204,12 @@ _ACCENT = _SkinAwareAnsi("response_border", "#FFD700", bold=True)
 _DIM = _SkinAwareAnsi("banner_dim", "#B8860B")
 
 
-def _accent_hex() -> str:
-    """Return the active skin accent color for legacy CLI output lines."""
+def _accent_color() -> str:
+    """Return the active skin accent color for legacy CLI output lines.
+
+    The value is a Rich color spec (e.g. ``#FFBF00`` or ``color(253)``) and is
+    meant to be embedded in Rich markup.
+    """
     try:
         from hermes_cli.skin_engine import get_active_skin
         return get_active_skin().get_color("ui_accent", "#FFBF00")
@@ -3186,7 +3190,7 @@ class HermesCLI:
         """Format the submitted user-message scrollback preview."""
         lines = user_input.split("\n")
         if len(lines) <= 1:
-            return f"[bold {_accent_hex()}]●[/] [bold]{_escape(user_input)}[/]"
+            return f"[bold {_accent_color()}]●[/] [bold]{_escape(user_input)}[/]"
 
         first_lines = int(getattr(self, "user_message_preview_first_lines", 2))
         last_lines = int(getattr(self, "user_message_preview_last_lines", 2))
@@ -3203,7 +3207,7 @@ class HermesCLI:
             tail = []
 
         preview_lines = [
-            f"[bold {_accent_hex()}]●[/] [bold]{_escape(head[0])}[/]"
+            f"[bold {_accent_color()}]●[/] [bold]{_escape(head[0])}[/]"
         ]
         preview_lines.extend(f"[bold]{_escape(line)}[/]" for line in head[1:])
 
@@ -3235,12 +3239,12 @@ class HermesCLI:
 
     def _print_user_message_preview(self, user_input: str) -> None:
         """Render a user message using the normal chat scrollback style."""
-        ChatConsole().print(f"[{_accent_hex()}]{'─' * 40}[/]")
+        ChatConsole().print(f"[{_accent_color()}]{'─' * 40}[/]")
         text = str(user_input or "")
         if "\n" in text:
             ChatConsole().print(self._format_submitted_user_message_preview(text))
         else:
-            ChatConsole().print(f"[bold {_accent_hex()}]●[/] [bold]{_escape(text)}[/]")
+            ChatConsole().print(f"[bold {_accent_color()}]●[/] [bold]{_escape(text)}[/]")
 
     def _stream_reasoning_delta(self, text: str) -> None:
         """Stream reasoning/thinking tokens into a dim box above the response.
@@ -3462,7 +3466,7 @@ class HermesCLI:
                 from hermes_cli.skin_engine import get_active_skin
                 _skin = get_active_skin()
                 label = _skin.get_branding("response_label", "⚕ Hermes")
-                _text_hex = _skin.get_color("banner_text", "#FFF8DC")
+                _text_hex = _skin.get_color_hex("banner_text", "#FFF8DC")
             except Exception:
                 label = "⚕ Hermes"
                 _text_hex = "#FFF8DC"
@@ -3844,14 +3848,14 @@ class HermesCLI:
                 if session_meta.get("title"):
                     title_part = f" \"{session_meta['title']}\""
                 ChatConsole().print(
-                    f"[bold {_accent_hex()}]↻ Resumed session[/] "
+                    f"[bold {_accent_color()}]↻ Resumed session[/] "
                     f"[bold]{_escape(self.session_id)}[/]"
-                    f"[bold {_accent_hex()}]{_escape(title_part)}[/] "
+                    f"[bold {_accent_color()}]{_escape(title_part)}[/] "
                     f"({msg_count} user message{'s' if msg_count != 1 else ''}, {len(restored)} total messages)"
                 )
             else:
                 ChatConsole().print(
-                    f"[bold {_accent_hex()}]Session {_escape(self.session_id)} found but has no messages. Starting fresh.[/]"
+                    f"[bold {_accent_color()}]Session {_escape(self.session_id)} found but has no messages. Starting fresh.[/]"
                 )
             # Re-open the session (clear ended_at so it's active again)
             try:
@@ -4084,7 +4088,7 @@ class HermesCLI:
             title_part = ""
             if session_meta.get("title"):
                 title_part = f' "{session_meta["title"]}"'
-            accent_color = _accent_hex()
+            accent_color = _accent_color()
             self._console_print(
                 f"[{accent_color}]↻ Resumed session [bold]{self.session_id}[/bold]"
                 f"{title_part} "
@@ -4092,7 +4096,7 @@ class HermesCLI:
                 f"{len(restored)} total messages)[/]"
             )
         else:
-            accent_color = _accent_hex()
+            accent_color = _accent_color()
             self._console_print(
                 f"[{accent_color}]Session {self.session_id} found but has no "
                 f"messages. Starting fresh.[/]"
@@ -4893,13 +4897,13 @@ class HermesCLI:
             for cmd, desc in commands.items():
                 if not self._command_available(cmd):
                     continue
-                ChatConsole().print(f"    [bold {_accent_hex()}]{cmd:<15}[/] [dim]-[/] {_escape(desc)}")
+                ChatConsole().print(f"    [bold {_accent_color()}]{cmd:<15}[/] [dim]-[/] {_escape(desc)}")
 
         if _skill_commands:
             _cprint(f"\n  ⚡ {_BOLD}Skill Commands{_RST} ({len(_skill_commands)} installed):")
             for cmd, info in sorted(_skill_commands.items()):
                 ChatConsole().print(
-                    f"    [bold {_accent_hex()}]{cmd:<22}[/] [dim]-[/] {_escape(info['description'])}"
+                    f"    [bold {_accent_color()}]{cmd:<22}[/] [dim]-[/] {_escape(info['description'])}"
                 )
 
         _cprint(f"\n  {_DIM}Tip: Just type your message to chat with Hermes!{_RST}")
@@ -7120,10 +7124,10 @@ class HermesCLI:
                     self._app.invalidate()
                     time.sleep(0.05)  # brief pause for refresh
                 print()
-                ChatConsole().print(f"[{_accent_hex()}]{'─' * 40}[/]")
+                ChatConsole().print(f"[{_accent_color()}]{'─' * 40}[/]")
                 _cprint(f"  ✅ Background task #{task_num} complete")
                 _cprint(f"  Prompt: \"{prompt[:60]}{'...' if len(prompt) > 60 else ''}\"")
-                ChatConsole().print(f"[{_accent_hex()}]{'─' * 40}[/]")
+                ChatConsole().print(f"[{_accent_color()}]{'─' * 40}[/]")
                 if response:
                     try:
                         from hermes_cli.skin_engine import get_active_skin
@@ -9531,7 +9535,7 @@ class HermesCLI:
         # Add user message to history
         self.conversation_history.append({"role": "user", "content": message})
 
-        ChatConsole().print(f"[{_accent_hex()}]{'─' * 40}[/]")
+        ChatConsole().print(f"[{_accent_color()}]{'─' * 40}[/]")
         print(flush=True)
         
         try:
@@ -10317,7 +10321,7 @@ class HermesCLI:
         if self.preloaded_skills and not self._startup_skills_line_shown:
             skills_label = ", ".join(self.preloaded_skills)
             self._console_print(
-                f"[bold {_accent_hex()}]Activated skills:[/] {skills_label}"
+                f"[bold {_accent_color()}]Activated skills:[/] {skills_label}"
             )
             self._startup_skills_line_shown = True
         self._console_print()

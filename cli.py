@@ -2966,17 +2966,10 @@ class HermesCLI:
                     frags = [
                         ("class:status-bar", " ⚕ "),
                         ("class:status-bar-strong", snapshot["model_short"]),
-                        ("class:status-bar-dim", " │ "),
-                        ("class:status-bar-dim", context_label),
-                        ("class:status-bar-dim", " │ "),
-                        (bar_style, self._build_context_bar(percent)),
-                        ("class:status-bar-dim", " "),
-                        (bar_style, percent_label),
                     ]
-                    if compressions:
-                        frags.append(("class:status-bar-dim", " │ "))
-                        frags.append((self._compression_count_style(compressions), f"🗜️ {compressions}"))
                     # MiniMax M Plan 额度（5 小时窗口 / 周窗口剩余）
+                    # 放在最前面：宽度紧张时状态栏会从尾部截断，
+                    # 额度是最需要看到的信息，必须优先保住。
                     quota_frags = self._minimax_quota_fragments(snapshot.get("model_name", ""))
                     if quota_frags:
                         frags.append(("class:status-bar-dim", " │ "))
@@ -2984,6 +2977,17 @@ class HermesCLI:
                             if i:
                                 frags.append(("class:status-bar-dim", " "))
                             frags.append((style, text))
+                    frags.extend([
+                        ("class:status-bar-dim", " │ "),
+                        ("class:status-bar-dim", context_label),
+                        ("class:status-bar-dim", " │ "),
+                        (bar_style, self._build_context_bar(percent)),
+                        ("class:status-bar-dim", " "),
+                        (bar_style, percent_label),
+                    ])
+                    if compressions:
+                        frags.append(("class:status-bar-dim", " │ "))
+                        frags.append((self._compression_count_style(compressions), f"🗜️ {compressions}"))
                     frags.extend([
                         ("class:status-bar-dim", " │ "),
                         ("class:status-bar-dim", duration_label),

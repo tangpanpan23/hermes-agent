@@ -32,7 +32,7 @@ from urllib.parse import unquote, urlparse
 from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -2898,6 +2898,21 @@ class HermesCLI:
         except Exception:
             return f"⚕ {self.model if getattr(self, 'model', None) else 'Hermes'}"
 
+    def _minimax_quota_fragments(self, model_name: str = "") -> List[Tuple[str, str]]:
+        """MiniMax M Plan 额度片段（5 小时窗口 / 周窗口剩余）。
+
+        只在当前模型属于 MiniMax 时显示；额度拿不到就返回空列表，
+        绝不因为查额度失败把状态栏搞崩。
+        """
+        try:
+            name = (model_name or "").lower()
+            if "minimax" not in name and "deepseek" not in name:
+                return []
+            from agent.minimax_quota import quota_segments
+            return quota_segments()
+        except Exception:
+            return []
+
     def _get_status_bar_fragments(self):
         if not self._status_bar_visible or getattr(self, '_model_picker_state', None):
             return []
@@ -2961,6 +2976,14 @@ class HermesCLI:
                     if compressions:
                         frags.append(("class:status-bar-dim", " │ "))
                         frags.append((self._compression_count_style(compressions), f"🗜️ {compressions}"))
+                    # MiniMax M Plan 额度（5 小时窗口 / 周窗口剩余）
+                    quota_frags = self._minimax_quota_fragments(snapshot.get("model_name", ""))
+                    if quota_frags:
+                        frags.append(("class:status-bar-dim", " │ "))
+                        for i, (style, text) in enumerate(quota_frags):
+                            if i:
+                                frags.append(("class:status-bar-dim", " "))
+                            frags.append((style, text))
                     frags.extend([
                         ("class:status-bar-dim", " │ "),
                         ("class:status-bar-dim", duration_label),
